@@ -1,4 +1,6 @@
-var CACHE = "farkle-v1";
+// The origin is shared with other pages, so only caches with this prefix are ours.
+var PREFIX = "farkle-";
+var CACHE = PREFIX + "v2";
 
 function assetUrl(path) {
   return new URL(path, self.registration.scope).href;
@@ -18,7 +20,7 @@ self.addEventListener("install", function (event) {
 self.addEventListener("activate", function (event) {
   event.waitUntil(caches.keys().then(function (keys) {
     return Promise.all(keys.filter(function (key) {
-      return key !== CACHE;
+      return key.indexOf(PREFIX) === 0 && key !== CACHE;
     }).map(function (key) {
       return caches.delete(key);
     }));
@@ -34,13 +36,15 @@ self.addEventListener("fetch", function (event) {
     event.respondWith(fetch(request));
     return;
   }
-  event.respondWith(caches.match(request).then(function (cached) {
-    if (cached) return cached;
-    if (request.mode === "navigate") {
-      return caches.match(assetUrl("index.html")).then(function (index) {
-        return index || fetch(request);
-      });
-    }
-    return fetch(request);
+  event.respondWith(caches.open(CACHE).then(function (cache) {
+    return cache.match(request).then(function (cached) {
+      if (cached) return cached;
+      if (request.mode === "navigate") {
+        return cache.match(assetUrl("index.html")).then(function (index) {
+          return index || fetch(request);
+        });
+      }
+      return fetch(request);
+    });
   }));
 });

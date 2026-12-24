@@ -253,9 +253,10 @@
       var LANG_KEY = "farkle-lang";
       var STATS_KEY = "farkle-stats";
       var SETUP_KEY = "farkle-setup";
-      var CACHE = "farkle-v1";
+      var CACHE = "farkle-v2";
 
-      var lang = storageGet(LANG_KEY) === "en" ? "en" : "tr";
+      var lang = storageGet(LANG_KEY);
+      if (lang !== "tr" && lang !== "en") lang = deviceLang();
       var setup = { count: 1, rules: "official" };
       var state = null;
       var statusKey = "downloading";
@@ -370,6 +371,10 @@
       function t(key, vars) { return I.translate(lang, key, vars); }
       function num(value) { return I.formatNumber(lang, value); }
 
+      // Turkish devices start in Turkish, every other language starts in English.
+      function deviceLang() {
+        return /^tr\b/i.test(navigator.language || navigator.userLanguage || "") ? "tr" : "en";
+      }
       function storageGet(key) {
         try { return localStorage.getItem(key); } catch (error) { return null; }
       }
